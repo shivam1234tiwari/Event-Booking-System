@@ -65,9 +65,49 @@ const createEvent = async (req, res) => {
 };
 
 // GET ALL EVENTS
+
 const getAllEvents = async (req, res) => {
   try {
-    const events = await Event.find().sort({ date: 1 });
+    const { city, category, date, search } = req.query;
+
+    const filter = {};
+
+    if (city) {
+      filter.city = { $regex: city, $options: "i" };
+    }
+
+    if (category) {
+      filter.category = { $regex: category, $options: "i" };
+    }
+
+    if (date) {
+      const startDate = new Date(date);
+      
+      if (isNaN(startDate.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid date format",
+        });
+      }
+
+      const endDate = new Date(startDate);
+      endDate.setDate(endDate.getDate() + 1);
+
+      filter.date = {
+        $gte: startDate,
+        $lt: endDate,
+      };
+    }
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
+        { venue: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const events = await Event.find(filter).sort({ date: 1 });
 
     return res.status(200).json({
       success: true,
@@ -81,6 +121,7 @@ const getAllEvents = async (req, res) => {
     });
   }
 };
+
 
 // GET SINGLE EVENT
 const getEventById = async (req, res) => {
@@ -161,6 +202,8 @@ const deleteEvent = async (req, res) => {
     });
   }
 };
+
+
 
 module.exports = {
   createEvent,
