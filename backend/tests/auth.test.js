@@ -111,3 +111,66 @@ describe("POST /api/auth/register", () => {
     expect(user.password).not.toBe(userData.password);
   });
 });
+
+
+describe("POST /api/auth/login", () => {
+  const userData = {
+    name: "Rahul",
+    email: "rahul@example.com",
+    password: "Password@123",
+  };
+
+  beforeEach(async () => {
+    await request(app)
+      .post("/api/auth/register")
+      .send(userData);
+  });
+
+  it("should login with valid credentials", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: userData.email,
+        password: userData.password,
+      });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.token).toBeDefined();
+  });
+
+  it("should reject incorrect password", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: userData.email,
+        password: "WrongPassword@123",
+      });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should reject unknown email", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: "unknown@example.com",
+        password: "Password@123",
+      });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should reject missing password", async () => {
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: userData.email,
+      });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+});
