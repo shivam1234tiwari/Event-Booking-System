@@ -1,6 +1,7 @@
 
 const mongoose = require("mongoose");
 const crypto = require("crypto");
+const QRCode = require("qrcode");
 
 const Booking = require("../models/booking.model");
 const Event = require("../models/event.model");
@@ -43,12 +44,23 @@ const createBooking = async (req, res) => {
     }
 
     try {
+      // Generate unique booking reference
+      const bookingReference = `EVT-${crypto.randomUUID()}`;
+
+      // Generate QR code
+      const qrCode = await QRCode.toDataURL(
+        JSON.stringify({
+          bookingReference,
+        })
+      );
+
       const booking = await Booking.create({
         user: req.user.id,
         event: event._id,
         numberOfSeats,
         totalAmount: event.price * numberOfSeats,
-        bookingReference: `EVT-${crypto.randomUUID()}`,
+        bookingReference,
+        qrCode,
       });
 
       return res.status(201).json({
@@ -131,8 +143,55 @@ const cancelBooking = async (req, res) => {
   }
 };
 
+
+const verifyTicket = async (req, res) => {
+  try {
+    const { bookingReference } = req.body;
+
+    if (!bookingReference) {
+      return res.status(400).json({
+        success: false,
+        message: "Booking reference is required",
+      });
+    }
+
+    const booking = await Booking.findOneAndUpdate(
+      {
+        bookingReference,
+        status: "CONFIRMED",
+        ticketStatus: "ACTIVE",
+      },
+      {
+        $set: { ticketStatus: "USED" },
+      },
+      { new: true }
+    ).populate("user", "name email")
+      .populate("event", "title city venue date");
+
+    if (!booking) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid, cancelled, or already used ticket",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket verified successfully",
+      booking,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
 module.exports = {
   createBooking,
   getMyBookings,
   cancelBooking,
+  verifyTicket,
 };
