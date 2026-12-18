@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 
@@ -6,16 +5,12 @@ const protect = require("../middleware/auth.middleware");
 const adminOnly = require("../middleware/admin.middleware");
 
 const { verifyTicket } = require("../controllers/booking.controller");
+const { getDashboardStats } = require("../controllers/admin.controller");
 
-router.get("/dashboard", protect, adminOnly, (req, res) => {
-  return res.status(200).json({
-    success: true,
-    message: "Welcome to Admin Dashboard",
-    user: req.user,
-  });
-});
+// Admin Dashboard
+router.get("/dashboard", protect, adminOnly, getDashboardStats);
 
-// Verify booking ticket
+// Verify QR Ticket
 router.post("/verify-ticket", protect, adminOnly, verifyTicket);
 
 module.exports = router;

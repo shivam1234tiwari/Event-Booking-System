@@ -1,10 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-
 import Auth from "./pages/Auth";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
 import AdminQRScanner from "./pages/AdminQRScanner";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminEvents from "./pages/AdminEvents";
 
 function App() {
   return (
@@ -16,7 +17,9 @@ function App() {
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/my-bookings" element={<MyBookings />} />
 
-        {/* Admin QR Scanner */}
+        {/* Admin Routes */}
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/events" element={<AdminEvents />} />
         <Route path="/admin/qr-scanner" element={<AdminQRScanner />} />
 
         <Route path="*" element={<Navigate to="/" />} />

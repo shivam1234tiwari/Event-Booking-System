@@ -127,32 +127,66 @@ function AdminQRScanner() {
           </button>
         )}
 
+        {/* Successful Verification */}
         {result && (
-          <div className="mt-5 rounded-lg bg-green-100 p-4 text-green-800">
-            <h2 className="font-bold">
+          <div className="mt-5 rounded-xl border border-green-300 bg-green-50 p-5 text-green-800">
+            <h2 className="text-xl font-bold">
               Ticket Verified Successfully!
             </h2>
 
-            <p>{result.message}</p>
+            <p className="mt-2">{result.message}</p>
 
-            <p>
-              Booking Reference:{" "}
-              {result.booking?.bookingReference}
-            </p>
+            <div className="mt-4 space-y-3 text-sm">
+              <p>
+                <strong>Booking Reference:</strong>{" "}
+                {result.booking?.bookingReference}
+              </p>
 
-            <p>
-              Event: {result.booking?.event?.title}
-            </p>
+              <p>
+                <strong>Event:</strong>{" "}
+                {result.booking?.event?.title}
+              </p>
 
-            <p>
-              Customer: {result.booking?.user?.name}
-            </p>
+              <p>
+                <strong>Customer:</strong>{" "}
+                {result.booking?.user?.name}
+              </p>
+
+              <p>
+                <strong>Email:</strong>{" "}
+                {result.booking?.user?.email}
+              </p>
+
+              <p>
+                <strong>Ticket Status:</strong>{" "}
+                <span className="font-bold text-red-600">
+                  {result.booking?.ticketStatus}
+                </span>
+              </p>
+
+              <p>
+                <strong>Booking Status:</strong>{" "}
+                {result.booking?.status}
+              </p>
+
+              <p>
+                <strong>Event City:</strong>{" "}
+                {result.booking?.event?.city}
+              </p>
+
+              <p>
+                <strong>Venue:</strong>{" "}
+                {result.booking?.event?.venue}
+              </p>
+            </div>
           </div>
         )}
 
+        {/* Verification Error */}
         {error && (
-          <div className="mt-5 rounded-lg bg-red-100 p-4 text-red-700">
-            {error}
+          <div className="mt-5 rounded-lg border border-red-300 bg-red-50 p-4 text-red-700">
+            <h2 className="font-bold">Verification Failed</h2>
+            <p className="mt-1">{error}</p>
           </div>
         )}
       </div>
