@@ -15,6 +15,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://event-booking-one-omega.vercel.app",
+  "https://event-booking-shivam1234tiwaris-projects.vercel.app",
 ];
 
 const corsOptions = {
