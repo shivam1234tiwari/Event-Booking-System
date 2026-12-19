@@ -16,6 +16,7 @@ const createBooking = async (req, res) => {
 
 // CREATE RAZORPAY ORDER
 
+
 const createPaymentOrder = async (req, res) => {
   let reservedEvent = null;
   let numberOfSeats = 0;
@@ -24,6 +25,7 @@ const createPaymentOrder = async (req, res) => {
     const { eventId } = req.body;
     numberOfSeats = req.body.numberOfSeats;
 
+    // Validate input
     if (
       !eventId ||
       !mongoose.Types.ObjectId.isValid(eventId) ||
@@ -33,6 +35,14 @@ const createPaymentOrder = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Valid event ID and number of seats are required",
+      });
+    }
+
+    // Check authenticated user
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        message: "User authentication required",
       });
     }
 
@@ -56,6 +66,7 @@ const createPaymentOrder = async (req, res) => {
       });
     }
 
+    // Calculate total amount
     const totalAmount = reservedEvent.price * numberOfSeats;
 
     if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
@@ -66,6 +77,14 @@ const createPaymentOrder = async (req, res) => {
 
     // Booking expires after 15 minutes
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    // Check Razorpay configuration
+    if (
+      !process.env.RAZORPAY_KEY_ID ||
+      !process.env.RAZORPAY_KEY_SECRET
+    ) {
+      throw new Error("Razorpay credentials are missing on the server");
+    }
 
     // Create Razorpay order
     const razorpayOrder = await razorpay.orders.create({
@@ -105,21 +124,32 @@ const createPaymentOrder = async (req, res) => {
       },
       key: process.env.RAZORPAY_KEY_ID,
     });
+
   } catch (error) {
+    console.error("CREATE PAYMENT ORDER ERROR:", error);
+
     // Restore reserved seats if creation fails
     if (reservedEvent) {
-      await Event.updateOne(
-        { _id: reservedEvent._id },
-        { $inc: { availableSeats: numberOfSeats } }
-      );
+      try {
+        await Event.updateOne(
+          { _id: reservedEvent._id },
+          { $inc: { availableSeats: numberOfSeats } }
+        );
+
+        console.log("Reserved seats restored successfully");
+      } catch (restoreError) {
+        console.error("SEAT RESTORE ERROR:", restoreError);
+      }
     }
 
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Payment order creation failed",
     });
   }
 };
+
+
 
 
 // VERIFY RAZORPAY PAYMENT
@@ -430,4 +460,4 @@ module.exports = {
   cancelBooking,
   verifyTicket,
   cleanupExpiredBookings,
-};
+}
