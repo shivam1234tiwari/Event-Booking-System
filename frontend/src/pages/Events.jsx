@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Search,
@@ -7,6 +6,7 @@ import {
   Ticket,
   LogOut,
   ClipboardList,
+  UserRound,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
@@ -66,6 +66,14 @@ function Events() {
           >
             <ClipboardList size={18} />
             My Bookings
+          </button>
+
+          <button
+            onClick={() => navigate("/profile")}
+            className="flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-800"
+          >
+            <UserRound size={18} />
+            Profile
           </button>
 
           <button
@@ -145,10 +153,7 @@ function Events() {
                 className="bg-white rounded-2xl border shadow-sm overflow-hidden hover:shadow-lg transition"
               >
                 <div className="h-36 bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center">
-                  <CalendarDays
-                    size={48}
-                    className="text-white"
-                  />
+                  <CalendarDays size={48} className="text-white" />
                 </div>
 
                 <div className="p-6">

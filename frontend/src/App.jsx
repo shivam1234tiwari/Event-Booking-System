@@ -6,7 +6,7 @@ import MyBookings from "./pages/MyBookings";
 import AdminQRScanner from "./pages/AdminQRScanner";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminEvents from "./pages/AdminEvents";
-
+import Profile from "./pages/Profile";
 function App() {
   return (
     <BrowserRouter>
@@ -14,6 +14,7 @@ function App() {
         <Route path="/" element={<Auth />} />
         <Route path="/login" element={<Auth />} />
         <Route path="/events" element={<Events />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/my-bookings" element={<MyBookings />} />
 
