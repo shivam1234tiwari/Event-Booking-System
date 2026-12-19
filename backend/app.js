@@ -7,6 +7,7 @@ const authRoutes = require("./routes/auth.routes");
 const adminRoutes = require("./routes/admin.routes");
 const eventRoutes = require("./routes/event.routes");
 const bookingRoutes = require("./routes/booking.routes");
+const webhookRoutes = require("./routes/webhook.routes");
 
 const app = express();
 
@@ -17,6 +18,9 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+// Webhook must receive raw body before express.json()
+app.use("/api/webhooks", webhookRoutes);
 
 app.use(express.json());
 

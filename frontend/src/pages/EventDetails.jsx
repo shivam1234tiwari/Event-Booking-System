@@ -3,6 +3,23 @@ import { useParams, useNavigate } from "react-router-dom";
 import { CalendarDays, MapPin, Ticket, ArrowLeft } from "lucide-react";
 import API from "../services/api";
 
+// Load Razorpay Checkout script
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+};
+
 function EventDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -10,6 +27,7 @@ function EventDetails() {
   const [event, setEvent] = useState(null);
   const [seats, setSeats] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -21,22 +39,94 @@ function EventDetails() {
 
   const bookTicket = async () => {
     try {
+      setPaying(true);
       setMessage("");
 
-      const { data } = await API.post("/bookings", {
+      // Load Razorpay before reserving seats
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded) {
+        setMessage("Razorpay checkout failed to load. Please try again.");
+        return;
+      }
+
+      // Step 1: Create payment order
+      const { data } = await API.post("/bookings/create-order", {
         eventId: id,
         numberOfSeats: seats,
       });
 
-      setMessage(`Booking successful! Reference: ${data.booking.bookingReference}`);
+      // Step 2: Configure Razorpay Checkout
+      const options = {
+        key: data.key,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        name: "Event Booking",
+        description: `Tickets for ${event.title}`,
+        order_id: data.order.id,
 
-      const updated = await API.get(`/events/${id}`);
-      setEvent(updated.data.event);
-      setSeats(1);
+        handler: async function (response) {
+          try {
+            setMessage("Verifying payment...");
+
+            // Step 3: Verify payment on backend
+            const verification = await API.post(
+              "/bookings/verify-payment",
+              {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }
+            );
+
+            if (verification.data.success) {
+              setMessage(
+                `Payment successful! Booking Reference: ${verification.data.booking.bookingReference}`
+              );
+
+              const updated = await API.get(`/events/${id}`);
+              setEvent(updated.data.event);
+              setSeats(1);
+            }
+          } catch (error) {
+            setMessage(
+              error.response?.data?.message ||
+                "Payment verification failed. Please contact support."
+            );
+          } finally {
+            setPaying(false);
+          }
+        },
+
+        modal: {
+          ondismiss: function () {
+            setMessage(
+              "Checkout closed. Check your bookings before trying again."
+            );
+            setPaying(false);
+          },
+        },
+
+        theme: {
+          color: "#4f46e5",
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", function (response) {
+        setMessage(
+          response.error?.description || "Payment failed. Please try again."
+        );
+        setPaying(false);
+      });
+
+      razorpay.open();
     } catch (error) {
       setMessage(
-        error.response?.data?.message || "Booking failed"
+        error.response?.data?.message || "Unable to start payment"
       );
+      setPaying(false);
     }
   };
 
@@ -93,7 +183,10 @@ function EventDetails() {
 
             <div className="border-t mt-8 pt-6">
               <p className="text-2xl font-bold mb-5">
-                ₹{event.price} <span className="text-sm text-slate-500 font-normal">/ ticket</span>
+                ₹{event.price}
+                <span className="text-sm text-slate-500 font-normal">
+                  {" "}/ ticket
+                </span>
               </p>
 
               <label className="block font-semibold mb-2">
@@ -116,13 +209,18 @@ function EventDetails() {
               <button
                 onClick={bookTicket}
                 disabled={
+                  paying ||
                   event.availableSeats < 1 ||
                   seats < 1 ||
                   seats > event.availableSeats
                 }
                 className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white py-3 rounded-lg font-semibold"
               >
-                {event.availableSeats < 1 ? "Sold Out" : "Book Tickets"}
+                {event.availableSeats < 1
+                  ? "Sold Out"
+                  : paying
+                  ? "Processing..."
+                  : "Pay & Book Tickets"}
               </button>
 
               {message && (

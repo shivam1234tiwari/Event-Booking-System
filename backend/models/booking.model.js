@@ -28,8 +28,24 @@ const bookingSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["CONFIRMED", "CANCELLED"],
-      default: "CONFIRMED",
+      enum: ["PENDING", "CONFIRMED", "CANCELLED"],
+      default: "PENDING",
+    },
+
+    paymentStatus: {
+      type: String,
+      enum: ["PENDING", "PAID", "FAILED"],
+      default: "PENDING",
+    },
+
+    razorpayOrderId: {
+      type: String,
+      default: null,
+    },
+
+    razorpayPaymentId: {
+      type: String,
+      default: null,
     },
 
     bookingReference: {
@@ -42,13 +58,18 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+
     ticketStatus: {
-  type: String,
-  enum: ["ACTIVE", "USED"],
-  default: "ACTIVE",
-},
+      type: String,
+      enum: ["ACTIVE", "USED"],
+      default: "ACTIVE",
+    },
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + 15 * 60 * 1000),
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Booking", bookingSchema);
