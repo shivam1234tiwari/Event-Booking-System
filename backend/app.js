@@ -14,10 +14,8 @@ const app = express();
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
-  "https://event-booking-one-omega.vercel.app",
-  "https://event-booking-shivam1234tiwaris-projects.vercel.app",
+  "https://event-booking-system-1-shoz.onrender.com",
 ];
-
 const corsOptions = {
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
